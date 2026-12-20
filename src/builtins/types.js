@@ -1,18 +1,26 @@
 // L054-types: is_array, is_boolean, is_null, is_number, is_object, is_set, is_string, type_name. Its row is in
-// DESIGN.md "Leaves". The seed's stub: everything it registers throws this leaf's not-implemented RegoError; the
-// leaf's pull request replaces it whole.
+// DESIGN.md "Leaves".
+//
+// OPA's eight (topdown/types.go) take any value and never error: each is_* answers whether the value's type is
+// the one it names, and type_name answers ast.ValueName of it — "null", "boolean", "number", "string", "array",
+// "object" or "set". A false answer is a value like any other, so an expression that is the call itself does not
+// hold, while `x := is_array(1)` binds false.
 
-import { notImplemented } from '../core/errors.js';
 import { defineBuiltin } from '../core/registry.js';
+import { isArray, isBoolean, isNumber, isObject, isSet, isString, typeName } from '../core/value.js';
 
-const LEAF = 'L054-types';
-const stub = () => notImplemented(LEAF);
+const TESTS = {
+  is_array: isArray,
+  is_boolean: isBoolean,
+  is_null: (v) => v === null,
+  is_number: isNumber,
+  is_object: isObject,
+  is_set: isSet,
+  is_string: isString,
+};
 
-defineBuiltin('is_array', { fn: stub });
-defineBuiltin('is_boolean', { fn: stub });
-defineBuiltin('is_null', { fn: stub });
-defineBuiltin('is_number', { fn: stub });
-defineBuiltin('is_object', { fn: stub });
-defineBuiltin('is_set', { fn: stub });
-defineBuiltin('is_string', { fn: stub });
-defineBuiltin('type_name', { fn: stub });
+for (const [name, test] of Object.entries(TESTS)) {
+  defineBuiltin(name, { fn: ([v]) => test(v) });
+}
+
+defineBuiltin('type_name', { fn: ([v]) => typeName(v) });
